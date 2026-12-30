@@ -43,7 +43,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--glass);outline-
 <style>
 #home .top{display:flex;justify-content:space-between;align-items:center;gap:8px;height:52px;flex:none}#home .top .row{gap:6px}
 #home .top .badge{background:#2a1748b8;box-shadow:none;border-radius:24px;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
-#home .hero{flex:1 1 200px;min-height:170px;background:url(orb.webp) center/contain no-repeat;margin:-8px 0}
+#home .hero{flex:1 1 200px;min-height:170px;background:url(orb-anim.webp) center/contain no-repeat,url(orb.webp) center/contain no-repeat;margin:-8px 0}
+@media (prefers-reduced-motion:reduce){#home .hero{background-image:none,url(orb.webp)}}
 #home .menu{display:grid;gap:12px;flex:none}
 .step{width:52px;font-size:22px;padding:0;flex:none}
 .seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;padding:0 6px;background:#3a2360;box-shadow:none;color:var(--soft)}.seg button[aria-pressed=true]{background:#8f6fce;color:#fff}
