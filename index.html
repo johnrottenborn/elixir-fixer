@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <title>Elixir Fixer</title>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -22,6 +22,7 @@
 :root{color-scheme:dark;--ink:#fff8ea;--soft:#d9c9f2;--gold:#ffd765;--bronze:#b98a4c;--deep:#2a1748;--glass:#a9dcff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html,body,.screen,.screen *{touch-action:pan-y}#play,#play *{touch-action:none}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;
  background:linear-gradient(#0000 55%,#1d0f36cc),repeating-conic-gradient(#4a2f74 0 25%,#5e4290 0 50%) 50% 0/92px 92px}

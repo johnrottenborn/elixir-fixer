@@ -247,6 +247,12 @@ st.addEventListener('pointerup', e => { if (!g0 || e.pointerId !== g0.id) return
   if (dy > 45 && dy > Math.abs(dx) * 1.5 && ms < 260) G.drop(); else if (!q.moved && Math.hypot(dx, dy) < 14 && ms < 400) G.turn(); });
 st.addEventListener('pointercancel', () => { g0 = null; });
 
+// ---------- no zooming ----------
+// iPhones ignore the viewport's zoom limit, so pinches and double taps are stopped here as well.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+for (const ev of ['touchstart', 'touchmove']) document.addEventListener(ev, e => { if (e.touches.length > 1 && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
+let lastTap = 0; document.addEventListener('touchend', e => { const t = Date.now(); if (t - lastTap < 350 && e.cancelable && !e.target.closest('button,input,label')) e.preventDefault(); lastTap = t; }, { passive: false });
+
 // ---------- menu ----------
 $('solo').onclick = solo; $('cpu').onclick = cpuMenu; $('badge').onclick = () => account(home); $('lvDown').onclick = () => { level--; store.set('level', level); home(); }; $('lvUp').onclick = () => { level++; store.set('level', level); home(); };
 const goLobby = () => { show('lobby'); lobby(); }; $('online').onclick = () => myName() ? goLobby() : account(goLobby); $('badge2').onclick = () => account(goLobby); $('seek').onclick = () => { net.seek(wordNow()); lobby(); };
