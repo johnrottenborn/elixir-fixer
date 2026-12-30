@@ -35,7 +35,13 @@ function charm(c, s) {                      // one half of a charm: dewdrop, emb
   else { x.moveTo(12, 28); x.bezierCurveTo(10, 14, 19, 11, 29, 11); x.bezierCurveTo(29, 22, 25, 30, 12, 28); x.fill(); x.strokeStyle = '#4a9a2a'; x.lineWidth = 2; x.beginPath(); x.moveTo(13, 27); x.lineTo(23, 17); x.stroke(); }
   return cache[key] = k;
 }
-const clasp = (x, cx, cy, s, vert) => { x.save(); x.translate(cx, cy); if (vert) x.rotate(Math.PI / 2); x.fillStyle = '#ffd765'; x.strokeStyle = '#7d4b17'; x.lineWidth = Math.max(1, s * .05); x.beginPath(); x.roundRect(-s * .13, -s * .22, s * .26, s * .44, s * .09); x.fill(); x.stroke(); x.restore(); };
+const claspArt = Object.assign(new Image(), { src: 'clasp.png', onload() { nextSeen = foeNext = ''; } });
+function claspAt(s) {                       // the painted connector, shrunk in halves so it stays clear
+  const h = Math.max(4, Math.round(s * dpr * .54)), w = Math.max(3, Math.round(h * claspArt.naturalWidth / claspArt.naturalHeight)), key = 'clasp_' + h; if (cache[key]) return cache[key];
+  let from = claspArt, a = from.naturalWidth, b = from.naturalHeight; while (b > h * 2) { a = Math.ceil(a / 2); b = Math.ceil(b / 2); const c = document.createElement('canvas'); c.width = a; c.height = b; c.getContext('2d').drawImage(from, 0, 0, a, b); from = c; }
+  const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = w; k.height = h; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, w, h); return cache[key] = k;
+}
+const clasp = (x, cx, cy, s, vert) => { x.save(); x.translate(cx, cy); if (vert) x.rotate(Math.PI / 2); if (claspArt.complete && claspArt.naturalWidth) { const k = claspAt(s); x.drawImage(k, -k.width / dpr / 2, -k.height / dpr / 2, k.width / dpr, k.height / dpr); x.restore(); return; } x.fillStyle = '#ffd765'; x.strokeStyle = '#7d4b17'; x.lineWidth = Math.max(1, s * .05); x.beginPath(); x.roundRect(-s * .13, -s * .22, s * .26, s * .44, s * .09); x.fill(); x.stroke(); x.restore(); };
 function setup(cv, w, h) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return x; }
 let bx, fx, nx, qx, qn, PAD = 100, foeNext = ''; const vs = () => mode && mode !== 'solo';
 function fit() {
