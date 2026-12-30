@@ -1,4 +1,5 @@
 // Elixir Fixer rules: the board, falling charms, matches, attacks and the computer player. No drawing here.
+const CLEAR = 360;                         // how long a match glows before it vanishes, in ms
 const W = 8, H = 16;                       // board size in cells
 const PARTNER = { l: [0, 1], r: [0, -1], u: [1, 0], d: [-1, 0] }; // 'l' = I am the left half, etc.
 
@@ -114,7 +115,7 @@ class Game {
     this.flash = [...new Map(lines.flatMap(l => l.cells).map(x => [x.join(), x])).values()];
     const freed = this.flash.filter(([r, c]) => this.g[r][c].s);
     this.score += (freed.length * 100 + this.flash.length * 10) * this.chain;
-    this.phase = 'clear'; this.t = 300; this.on('clear', { cells: this.flash.map(([r, c]) => [r, c, this.g[r][c].c, this.g[r][c].s]), chain: this.chain, lines: lines.length });
+    this.phase = 'clear'; this.t = CLEAR; this.on('clear', { cells: this.flash.map(([r, c]) => [r, c, this.g[r][c].c, this.g[r][c].s]), chain: this.chain, lines: lines.length, runs: lines });
   }
   tick(dt) {
     if (this.state !== 'play') return;

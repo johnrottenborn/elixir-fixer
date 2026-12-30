@@ -74,28 +74,70 @@ function paintCells(x, all, t, game) {
   const flash = new Set((game?.flash || []).map(q => q.join()));
   if (game?.p && !paused) { x.globalAlpha = .38; for (const [r, c, k] of cellsOf(game.ghost())) if (r >= 0) x.drawImage(charm(k, cell), c * cell, r * cell, cell, cell); x.globalAlpha = 1; }
   for (const [r, c, q] of all) {
-    const f = flash.has(r + ',' + c), s = f ? .55 + .45 * Math.max(0, game.t / 300) : 1;
+    const f = flash.has(r + ',' + c), s = f ? .55 + .45 * Math.max(0, game.t / CLEAR) : 1;
     if (q.s) { const w = calm ? 0 : Math.sin(t / 260 + c * 1.7 + r); drawSprite(x, q.c, (c + .5) * cell, (r + .5) * cell - Math.abs(w) * cell * .05, cell * 1.04 * s, w * .1); }
     else x.drawImage(charm(q.c, cell), (c + .5 - s / 2) * cell, (r + .5 - s / 2) * cell, cell * s, cell * s);
-    if (f) { x.globalAlpha = .5 * (1 - game.t / 300) + .2; x.fillStyle = '#fff'; x.beginPath(); x.arc((c + .5) * cell, (r + .5) * cell, cell * .45, 0, 7); x.fill(); x.globalAlpha = 1; }
+    if (f) { x.globalAlpha = .5 * (1 - game.t / CLEAR) + .2; x.fillStyle = GLOW[q.c][0]; x.beginPath(); x.arc((c + .5) * cell, (r + .5) * cell, cell * .45, 0, 7); x.fill(); x.globalAlpha = 1; }
   }
   for (const [r, c, q] of all) { if (q.l === 'l') clasp(x, (c + 1) * cell, (r + .5) * cell, cell); if (q.l === 'u') clasp(x, (c + .5) * cell, (r + 1) * cell, cell, true); }
 }
 const star = (x, px, py, s) => { x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = i % 2 ? s * .28 : s; x.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q); } x.fill(); };
 function drawFx(dt) {
   fx.clearRect(0, 0, W * cell + PAD * 2, H * cell + PAD * 2); const o = PAD;
-  parts = parts.filter(p => (p.t -= dt) > 0); floats = floats.filter(p => (p.t -= dt) > 0);
-  fx.fillStyle = '#ffc62e'; fx.strokeStyle = '#8a4f12'; fx.lineWidth = 1;
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += .00002 * dt * cell / 30; fx.globalAlpha = Math.min(1, p.t / 300); star(fx, o + p.x, o + p.y, p.s); fx.stroke(); }
+  parts = parts.filter(p => p.wait > 0 ? (p.wait -= dt, true) : (p.t -= dt) > 0); floats = floats.filter(p => (p.t -= dt) > 0);
+  for (const p of parts) { if (p.wait > 0) continue; p.vy = (p.vy || 0) + (p.g || 0) * dt; if (p.kind !== 'sweep') { p.x += (p.vx || 0) * dt; p.y += (p.vy + (p.rise || 0)) * dt; } p.a += (p.spin || 0) * dt; if (p.orbit != null) p.orbit += p.turn * dt; drawPart(p, o); }
   for (const p of floats) { const k = 1 - p.t / p.d; fx.globalAlpha = Math.min(1, p.t / 350);
     if (p.text) { fx.font = `400 ${cell * 1.25}px "Berkshire Swash",serif`; fx.textAlign = 'center'; fx.lineWidth = 6; fx.strokeStyle = '#3a1d62'; fx.strokeText(p.text, o + p.x, o + p.y - k * 30); fx.fillStyle = '#fff3c9'; fx.fillText(p.text, o + p.x, o + p.y - k * 30); }
     else { const e = k * k * (3 - 2 * k), q = Math.min(1, k * 1.35), m = q * q * (3 - 2 * q); drawSprite(fx, p.c, o + p.x + (W * cell / 2 - p.x) * m, o + p.y + (-2.4 * cell - p.y) * e, cell * (1.1 + Math.sin(k * 3.1) * .7), Math.sin(k * 9) * .25); } /* up and out through the neck */ }
   fx.globalAlpha = 1;
 }
-function burst(cells) {
-  for (const [r, c, k, s] of cells) { const x = (c + .5) * cell, y = (r + .5) * cell;
-    if (!calm) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.3, v = (.03 + Math.random() * .07) * cell / 30; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 3 + Math.random() * 5, t: 350 + Math.random() * 350 }); }
-    if (s) floats.push({ x, y, c: k, t: 1300, d: 1300 }); }
+// ---------- element effects ----------
+// Little painted shapes, drawn once and reused for every match.
+const shape = (draw) => { const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'); x.translate(32, 32); x.lineJoin = x.lineCap = 'round'; draw(x); return k; };
+const grad = (x, y0, y1, ...c) => { const g = x.createLinearGradient(0, y0, 0, y1); c.forEach((v, i) => g.addColorStop(i / (c.length - 1), v)); return g; };
+const BITS = {
+  flame: shape(x => { x.beginPath(); x.moveTo(2, -29); x.bezierCurveTo(8, -14, 22, -6, 19, 11); x.bezierCurveTo(17, 26, -17, 26, -19, 10); x.bezierCurveTo(-20, 0, -11, -4, -10, -14); x.bezierCurveTo(-3, -13, 1, -20, 2, -29); x.fillStyle = grad(x, -28, 24, '#e8431a', '#ff7d1f', '#ffc23a'); x.fill(); x.strokeStyle = '#a82f10'; x.lineWidth = 3; x.stroke(); x.beginPath(); x.moveTo(1, -7); x.bezierCurveTo(10, 4, 10, 17, 0, 18); x.bezierCurveTo(-11, 17, -8, 5, 1, -7); x.fillStyle = '#fff0a0'; x.fill(); }),
+  ember: shape(x => { x.beginPath(); x.arc(0, 0, 15, 0, 7); x.fillStyle = '#ffb52e'; x.fill(); x.strokeStyle = '#d9480f'; x.lineWidth = 6; x.stroke(); }),
+  drop: shape(x => { x.beginPath(); x.moveTo(0, -28); x.bezierCurveTo(8, -12, 18, -2, 18, 9); x.bezierCurveTo(18, 30, -18, 30, -18, 9); x.bezierCurveTo(-18, -2, -8, -12, 0, -28); x.fillStyle = grad(x, -26, 24, '#d9f6ff', '#6fcbff', '#2a8fe0'); x.fill(); x.strokeStyle = '#1b5f9e'; x.lineWidth = 3; x.stroke(); x.beginPath(); x.ellipse(-7, 9, 3.5, 7, .3, 0, 7); x.fillStyle = '#ffffffd0'; x.fill(); }),
+  leaf: shape(x => { x.beginPath(); x.moveTo(-27, 12); x.bezierCurveTo(-20, -18, 8, -24, 28, -13); x.bezierCurveTo(20, 16, -6, 24, -27, 12); x.fillStyle = grad(x, -20, 20, '#c3ec6a', '#6fc03c', '#3b8b2b'); x.fill(); x.strokeStyle = '#28611f'; x.lineWidth = 3; x.stroke(); x.beginPath(); x.moveTo(-26, 12); x.quadraticCurveTo(0, 6, 20, -9); x.lineWidth = 2; x.stroke(); })
+};
+const GLOW = [['#eafaff', '#4db9ff'], ['#fff3b8', '#ff7a1f'], ['#f0ffc4', '#62bb38']], rnd = (a, b) => a + Math.random() * (b - a);
+function burst(cells, runs = [], chain = 1) {
+  const at = v => (v + .5) * cell, more = Math.min(1.8, 1 + (chain - 1) * .3), u = cell / 30;
+  for (const [r, c, k, s] of cells) if (s) floats.push({ x: at(c), y: at(r), c: k, t: 1300, d: 1300 });
+  if (calm) return;
+  for (const run of runs) {
+    const [a, z] = [run.cells[0], run.cells.at(-1)], e = run.c;
+    parts.push({ kind: 'sweep', c: e, x: at(a[1]), y: at(a[0]), x2: at(z[1]), y2: at(z[0]), t: 520, d: 520, wait: 0 });
+    run.cells.forEach(([r, c], i) => {                 // the effect runs along the line, one cell after another
+      const x = at(c), y = at(r), wait = i * 45, add = (kind, o) => { const d = o.d; parts.push({ kind, x, y, vx: 0, vy: 0, g: 0, a: 0, spin: 0, s: 8, t: d, wait: wait + (o.late || 0), ...o }); };
+      if (e === 0) {
+        add('ring', { d: 480, s: cell * .95 });
+        for (let n = 0; n < 6 * more; n++) add('drop', { d: rnd(480, 760), vx: rnd(-.11, .11) * u, vy: rnd(-.24, -.1) * u, g: .00062 * u, s: rnd(.22, .42) * cell });
+      } else if (e === 1) {
+        for (let n = 0; n < 4 * more; n++) add('flame', { d: rnd(380, 640), late: n * 35, x: x + rnd(-.32, .32) * cell, y: y + rnd(-.1, .3) * cell, vx: rnd(-.02, .02) * u, vy: rnd(-.12, -.06) * u, s: rnd(.5, .85) * cell, sway: rnd(0, 6) });
+        for (let n = 0; n < 4 * more; n++) add('ember', { d: rnd(500, 850), vx: rnd(-.08, .08) * u, vy: rnd(-.2, -.08) * u, g: -.00004 * u, s: rnd(.08, .16) * cell });
+      } else {
+        for (let n = 0; n < 6 * more; n++) add('leaf', { d: rnd(650, 1000), orbit: rnd(0, 6.3), turn: rnd(.005, .009) * (n % 2 ? 1 : -1), wide: rnd(.5, 1.15) * cell, rise: rnd(-.05, .025) * u, a: rnd(0, 6), spin: rnd(-.009, .009), s: rnd(.34, .56) * cell });
+      }
+      add('star', { d: rnd(350, 600), vx: rnd(-.06, .06) * u, vy: rnd(-.08, .02) * u, s: rnd(.1, .2) * cell });
+    });
+  }
+}
+function drawPart(p, o) {                    // k runs from 0 to 1 over the particle's life
+  const k = 1 - p.t / p.d, x = o + p.x, y = o + p.y, fade = Math.min(1, (1 - k) * 2.6); fx.globalAlpha = Math.max(0, fade);
+  if (p.kind === 'star') { fx.fillStyle = '#ffc62e'; fx.strokeStyle = '#8a4f12'; fx.lineWidth = 1; star(fx, x, y, p.s * (1 - k * .5)); fx.stroke(); return; }
+  if (p.kind === 'ring') { fx.lineWidth = Math.max(1, cell * .1 * (1 - k)); for (const [col, m] of [['#2a8fe0', 1], ['#d9f6ff', .82]]) { fx.strokeStyle = col; fx.beginPath(); fx.arc(x, y, p.s * m * (.25 + k * .75), 0, 7); fx.stroke(); } return; }
+  if (p.kind === 'sweep') {
+    const head = Math.min(1, k * 2.4), tail = Math.max(0, k * 1.7 - .7), X = v => o + p.x + (p.x2 - p.x) * v, Y = v => o + p.y + (p.y2 - p.y) * v; fx.lineCap = 'round'; fx.globalAlpha = .85 * fade;
+    for (const [col, m] of [[GLOW[p.c][1], .62], [GLOW[p.c][0], .3]]) { fx.strokeStyle = col; fx.lineWidth = cell * m * (1 - k * .6); fx.beginPath(); fx.moveTo(X(tail), Y(tail)); fx.lineTo(X(head) + .01, Y(head)); fx.stroke(); } return;
+  }
+  let s = p.s, a = p.a, px = x, py = y;
+  if (p.kind === 'flame') { s *= Math.sin(Math.min(1, k * 1.5 + .25) * Math.PI * .9) + .12; px += Math.sin(k * 9 + p.sway) * cell * .08; a = Math.sin(k * 11 + p.sway) * .22; }
+  if (p.kind === 'drop') a = Math.atan2(p.vy, p.vx) - Math.PI / 2; // the point trails behind
+  if (p.kind === 'leaf') { const w = p.wide * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2); px += Math.cos(p.orbit) * w; py += Math.sin(p.orbit) * w * .6; }
+  if (p.kind === 'ember') s *= 1 - k * .7;
+  s *= 1.6; fx.save(); fx.translate(px, py); fx.rotate(a); fx.drawImage(BITS[p.kind], -s / 2, -s / 2, s, s); fx.restore();
 }
 let nextSeen = '';
 function hud() {
@@ -154,7 +196,7 @@ function cpu() {
 function heard(e, d) {
   if (e === 'move') note(420, 0, .04, .025); if (e === 'turn') note(620, 0, .05, .03); if (e === 'lock') { note(170, 0, .08, .06, 'sine'); G.soft = false; dragDead = true; }
   if (e === 'junk') tune([240, 190], .08);
-  if (e === 'clear') { burst(d.cells); tune([523, 659, 784].map(f => f * (1 + (d.chain - 1) * .19)), .06); if (d.chain > 1 || d.lines > 1) floats.push({ text: d.chain > 1 ? 'Chain ×' + d.chain : 'Double!', x: W * cell / 2, y: H * cell * .4, t: 900, d: 900 }); }
+  if (e === 'clear') { burst(d.cells, d.runs, d.chain); tune([523, 659, 784].map(f => f * (1 + (d.chain - 1) * .19)), .06); if (d.chain > 1 || d.lines > 1) floats.push({ text: d.chain > 1 ? 'Chain ×' + d.chain : 'Double!', x: W * cell / 2, y: H * cell * .4, t: 900, d: 900 }); }
   if (e === 'attack') { if (mode === 'cpu') foe.junk.push(d); if (mode === 'net') { atk.push(d); push(true); } }
   if (e === 'won' || e === 'lost') { if (mode === 'net') { push(true); netResult(); } else finish(e === 'won'); }
 }
