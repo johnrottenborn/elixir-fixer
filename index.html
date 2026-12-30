@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Elixir Fixer</title>
+<link rel="icon" type="image/png" href="water.png">
+<meta name="description" content="Drop charms into the bottle, line up four of a color and free the sprites. Play alone or race the computer.">
+<meta name="claude:search" content="Elixir Fixer is a falling-piece color matching puzzle game. Drop two-color charms into a glass bottle and line up four of a color to free the water, fire and leaf sprites trapped inside. Pick a username, play levels alone, race the computer, or match with another player online. Painted fantasy look in purple and gold.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@600;800;900&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff8ea;--soft:#d9c9f2;--gold:#ffd765;--bronze:#b98a4c;--deep:#2a1748;--glass:#a9dcff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;
+ background:linear-gradient(#0000 55%,#1d0f36cc),repeating-conic-gradient(#4a2f74 0 25%,#5e4290 0 50%) 50% 0/92px 92px}
+.screen{height:100dvh;max-width:480px;margin:auto;padding:8px 16px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+h1,h2{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-align:center;text-wrap:balance}
+h1{font-size:52px;color:#fff3c9;text-shadow:0 2px 0 #7a4c1c,0 5px 14px #1d0f36}h2{font-size:34px;color:#fff3c9}
+p{margin:0}button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:16px;padding:0 16px;cursor:pointer;font-weight:800;background:#7352ad;box-shadow:inset 0 2px #9d7fd4,0 4px #2f1a52;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:inset 0 2px #9d7fd4,0 1px #2f1a52}
+button:focus-visible,input:focus-visible{outline:3px solid var(--glass);outline-offset:2px}
+.main{background:var(--gold);color:#4a2708;box-shadow:inset 0 2px #fff1b8,0 4px #8f5a1b;font-size:19px;font-weight:900;min-height:56px}
+.main:active{box-shadow:inset 0 2px #fff1b8,0 1px #8f5a1b}
+.plain{background:none;box-shadow:none;color:var(--soft)}.row{display:flex;gap:10px;align-items:center}.row>.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home .top{display:flex;justify-content:space-between;align-items:center;gap:8px;height:52px;flex:none}#home .top .row{gap:6px}
+#home .top .badge{background:#2a1748b8;box-shadow:none;border-radius:24px;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+#home .hero{flex:1 1 200px;min-height:170px;background:url(orb.webp) center/contain no-repeat;-webkit-mask:radial-gradient(closest-side,#000 82%,#0000);mask:radial-gradient(closest-side,#000 82%,#0000);margin:-8px 0}
+#home .menu{display:grid;gap:12px;flex:none}
+.step{width:52px;font-size:22px;padding:0;flex:none}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;padding:0 6px;background:#3a2360;box-shadow:none;color:var(--soft)}.seg button[aria-pressed=true]{background:#8f6fce;color:#fff}
+.icon{min-height:44px;width:44px;padding:0;background:none;box-shadow:none}.icon svg{width:24px;height:24px;display:block;margin:auto}
+</style>
+<main id="home" class="screen">
+  <div class="top"><button class="badge" id="badge"></button><div class="row"><button class="icon" id="sound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/><path class="off" d="M17 9.500l5 5m0-5l-5 5"/></svg></button><claude-people></claude-people><claude-share></claude-share></div></div>
+  <h1>Elixir Fixer</h1>
+  <div class="hero" role="img" aria-label="Water, fire and leaf sprites floating in a crystal ball"></div>
+  <div class="menu">
+    <div class="row"><button class="step" id="lvDown" aria-label="Lower level">−</button><button class="main grow" id="solo">Play level 1</button><button class="step" id="lvUp" aria-label="Higher level">+</button></div>
+    <button id="cpu">Race the computer</button>
+    <button id="online">Play online</button>
+  </div>
+</main>
+
+<style>#account{justify-content:center;gap:14px}#account label{display:grid;gap:6px;color:var(--soft)}#account input{height:54px;border-radius:14px;border:2px solid #8f6fce;background:#2a1748;padding:0 14px;font-size:20px;font-weight:800;-webkit-user-select:text;user-select:text}
+#account p{color:var(--soft);text-align:center}#nameNote{color:#ffd0b8;min-height:1.45em}</style>
+<main id="account" class="screen" hidden>
+  <div class="bob"><img src="water.png" alt=""><img src="fire.png" alt=""><img src="leaf.png" alt=""></div>
+  <h2>Your username</h2>
+  <p>This is the name other players see.</p>
+  <label>Username<input id="nick" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label>
+  <p id="nameNote" role="status"></p>
+  <button class="main" id="nameOk">Save</button>
+  <button class="plain" id="nameBack">Back</button>
+  <p id="saved" role="status"></p>
+</main>
+
+<style>#lobby{justify-content:center}#lobby label{display:grid;gap:6px;color:var(--soft)}
+#lobby input{height:50px;border-radius:14px;border:2px solid #8f6fce;background:#2a1748;padding:0 14px;font-size:17px;-webkit-user-select:text;user-select:text}
+#lobby .note{color:var(--soft);text-align:center;min-height:3em}.bob{display:flex;justify-content:center;gap:12px;height:84px}.bob img{width:72px;height:72px}
+.seeking .bob img{animation:bob 1s ease-in-out infinite alternate}.bob img:nth-child(2){animation-delay:.25s!important}.bob img:nth-child(3){animation-delay:.5s!important}@keyframes bob{to{transform:translateY(-14px) rotate(6deg)}}</style>
+<main id="lobby" class="screen" hidden>
+  <div class="bob"><img src="water.png" alt=""><img src="fire.png" alt=""><img src="leaf.png" alt=""></div>
+  <h2 id="lobbyTitle">Play online</h2>
+  <p class="note" id="lobbyNote" role="status"></p>
+  <button class="plain" id="badge2"></button>
+  <label id="wordL">Secret word, to meet a friend (optional)<input id="word" maxlength="16" autocomplete="off" placeholder="Both type the same word"></label>
+  <button class="main" id="seek">Find a match</button>
+  <button class="plain" id="lobbyBack">Back</button>
+</main>
+
+<style>
+#play{max-width:760px;padding:8px 10px 12px;gap:10px;align-items:center;overflow:hidden;touch-action:none}
+#stage{flex:1;display:flex;justify-content:center;gap:10px;align-items:center;min-height:0;width:100%}
+#orb{position:relative;flex:none;filter:drop-shadow(0 8px 14px #1b0c3480)}
+#orb svg{position:absolute;inset:0;overflow:visible;pointer-events:none}#orb #front{z-index:2}#board,#next{position:absolute}#next{z-index:1}
+canvas{display:block}#fx{position:absolute;pointer-events:none;z-index:3}
+#side button{padding:0}#side{width:80px;align-self:center;display:flex;flex-direction:column;gap:10px}
+#side section{background:#2a1748d9;border-radius:16px;padding:8px 5px;text-align:center}
+#side small{display:block;font-size:13px;color:var(--soft);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#side b{font-size:20px;line-height:1.2;font-weight:900;font-variant-numeric:tabular-nums}
+#side canvas{margin:4px auto 0}.count{display:flex;align-items:center;gap:8px;justify-content:center}.count img{width:32px;height:32px}
+
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:420px;flex:none}#keys button{height:58px;padding:0;touch-action:none}#keys svg{width:28px;height:28px;display:block;margin:auto}
+@media (hover:hover) and (pointer:fine){#keys{display:none}}
+#stage{position:relative}#foe{position:relative;flex:none;filter:drop-shadow(0 8px 14px #1b0c3480)}#foe svg{position:absolute;inset:0;overflow:visible;pointer-events:none}#foe canvas{position:absolute}#foe .front{z-index:2}
+#mid{display:none;gap:6px;color:#4a2708;flex:none}#mid section{background:linear-gradient(#fff6e0,#f3dcb0);border:3px solid #a8743a;border-radius:14px;box-shadow:0 0 0 1.5px #4a2a10,inset 0 0 0 1.5px #ffe9bd;padding:6px;text-align:center;display:grid;gap:2px;align-content:center;justify-items:center}
+#mid small{font-size:13px;line-height:1.2;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mid b{font-size:26px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}#mid button{min-height:44px;padding:0 12px;color:#fff8ea;font-size:15px}
+.stars{display:flex;gap:2px}.stars svg{width:18px;height:18px;fill:#d9bd8c;stroke:#a8743a;stroke-width:1.5}.stars .on{fill:#ffc62e;stroke:#8a4f12}
+#play.vs{max-width:1080px}.vs #side{display:none}.vs #mid{display:grid}.vs #stage{display:grid;align-content:center;justify-content:center;align-items:center;justify-items:center;gap:8px 18px;grid-template:"m m" auto "a b" auto/auto auto}.vs #orb{grid-area:a}.vs #foe{grid-area:b}.vs #mid{grid-area:m;width:100%;grid-template-columns:1fr 1fr 1fr}
+.vs.wide #stage{grid-template:"a m b" auto/auto auto auto;gap:26px}.vs.wide #mid{width:210px;grid-template-columns:1fr 1fr;gap:10px}.vs.wide #midC{grid-column:1/3;order:-1;padding:12px}.vs.wide #mid b{font-size:34px}
+#over.count{background:none;box-shadow:none;pointer-events:none}#over.count .big{color:#fff3c9;font-size:96px;-webkit-text-stroke:10px #3a1d62;paint-order:stroke fill}#over.count p{background:#2a1748;color:#fff;border-radius:20px;padding:4px 14px}
+#over{position:absolute;z-index:5;display:grid;place-content:center;justify-items:stretch;gap:12px;padding:16px;text-align:center;background:#2a1748f2;border-radius:22px;box-shadow:0 0 0 3px #bfe6ff80}
+#over p{color:var(--soft)}#over img{width:84px;height:84px;margin:auto}#over .big{font:400 76px/1 "Berkshire Swash",serif;color:#fff3c9}
+</style>
+<main id="play" class="screen" hidden>
+  <div id="stage">
+    <div id="orb"><svg id="back" aria-hidden="true"></svg><canvas id="board" aria-label="Your bottle"></canvas><canvas id="next" aria-label="Next charm"></canvas><svg id="front" aria-hidden="true"></svg><canvas id="fx"></canvas></div>
+    <div id="foe" hidden><svg class="back" aria-hidden="true"></svg><canvas id="fboard" aria-label="Your rival's bottle"></canvas><canvas id="fnext"></canvas><svg class="front" aria-hidden="true"></svg></div>
+    <div id="mid">
+      <section id="mePanel"><small id="vname"></small><span class="stars"></span><b id="vleft">0</b><small>left</small></section>
+      <section id="midC"><small id="vlevel"></small><small>First to three</small><button id="pause2">Pause</button></section>
+      <section id="rival"><small id="rname">Rival</small><span class="stars"></span><b id="rleft">0</b><small>left</small></section>
+    </div>
+    <div id="side">
+      <button id="pause">Pause</button>
+      <section id="counts"></section>
+      <section id="scoreBox"><small id="lvl"></small><b id="score">0</b></section>
+    </div>
+    <div id="over" hidden role="status"></div>
+  </div>
+  <div id="keys">
+    <button data-k="left" aria-label="Left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button data-k="right" aria-label="Right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button data-k="down" aria-label="Down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button data-k="turn" class="main" aria-label="Turn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 11-2.500-5.400M19 3v5h-5"/></svg></button>
+  </div>
+</main>
+
+<script src="engine.js"></script>
+<script src="net.js"></script>
+<script src="bottle.js"></script>
+<script src="save.js"></script>
+<script src="play.js"></script>
+</body>
+</html>
