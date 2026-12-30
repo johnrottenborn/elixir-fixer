@@ -15,8 +15,13 @@ addEventListener('keydown', () => { try { ac ??= new AudioContext(); ac.resume()
 
 // ---------- drawing ----------
 const cache = {};
+const gems = NAMES.map(n => Object.assign(new Image(), { src: 'gem-' + n + '.png', onload() { for (const k in cache) delete cache[k]; nextSeen = foeNext = ''; } }));
 function charm(c, s) {                      // one half of a charm: dewdrop, ember or seed
   const px = Math.round(s * dpr), key = c + '_' + px; if (cache[key]) return cache[key];
+  if (gems[c].complete && gems[c].naturalWidth) {      // painted gem, shrunk in halves so it stays clear at small sizes
+    let from = gems[c], size = from.naturalWidth; while (size > px * 2) { size = Math.ceil(size / 2); const h = document.createElement('canvas'); h.width = h.height = size; h.getContext('2d').drawImage(from, 0, 0, size, size); from = h; }
+    const k = document.createElement('canvas'), x = k.getContext('2d'); k.width = k.height = px; x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, px, px); return cache[key] = k;
+  }
   const k = document.createElement('canvas'); k.width = k.height = px; const x = k.getContext('2d'); x.scale(px / 40, px / 40);
   const [hi, mid, lo] = COL[c]; x.lineJoin = 'round'; x.beginPath();
   if (c === 0) x.arc(20, 20, 16, 0, 7);
