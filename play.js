@@ -55,7 +55,7 @@ function fit() {
   at($('board'), L, T); at($('fx'), L - PAD, T - PAD); at($('next'), L + cell * 3, T - cell * 1.2); paintBottle($('back'), $('front'), cell);
   for (const e of [$('orb'), $('foe')]) Object.assign(e.style, { width: bw * cell + 'px', height: bh * cell + 'px' });
   if (two) { qx = setup($('fboard'), W * cell, H * cell); qn = setup($('fnext'), cell * 2, cell); at($('fboard'), L, T); at($('fnext'), L + cell * 3, T - cell * 1.2); paintBottle($('foe').querySelector('.back'), $('foe').querySelector('.front'), cell); }
-  const o = $('orb'), f = $('foe'); Object.assign($('over').style, { left: o.offsetLeft + 4 + 'px', width: (two ? f.offsetLeft + f.offsetWidth - o.offsetLeft : o.offsetWidth) - 8 + 'px', top: (two && !wide ? $('mid').offsetTop : o.offsetTop + T) + 'px', height: (two && !wide ? o.offsetTop + T + H * cell - $('mid').offsetTop : H * cell) + 'px' });
+  const o = $('orb'), f = $('foe'); Object.assign($('over').style, { left: o.offsetLeft + (two ? 4 : L) + 'px', width: (two ? f.offsetLeft + f.offsetWidth - o.offsetLeft - 8 : W * cell) + 'px', top: (two && !wide ? $('mid').offsetTop : o.offsetTop + T) + 'px', height: (two && !wide ? o.offsetTop + T + H * cell - $('mid').offsetTop : H * cell) + 'px' });
   nextSeen = foeNext = ''; if (G) hud();
 }
 const drawSprite = (x, c, px, py, s, a = 0) => { x.save(); x.translate(px, py); x.rotate(a); x.drawImage(art[c], -s / 2, -s / 2, s, s); x.restore(); };
@@ -70,7 +70,7 @@ function drawFoe(b, next, t) {
 function drawPair(x, two) { [...two].forEach((c, i) => x.drawImage(charm(+c, cell), i * cell, 0, cell, cell)); clasp(x, cell, cell / 2, cell); }
 function paintCells(x, all, t, game) {
   x.clearRect(0, 0, W * cell, H * cell);
-  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if ((r + c) % 2) { x.fillStyle = '#2f5f9d09'; x.fillRect(c * cell, r * cell, cell, cell); }
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if ((r + c) % 2) { x.fillStyle = '#ffffff09'; x.fillRect(c * cell, r * cell, cell, cell); }
   const flash = new Set((game?.flash || []).map(q => q.join()));
   if (game?.p && !paused) { x.globalAlpha = .38; for (const [r, c, k] of cellsOf(game.ghost())) if (r >= 0) x.drawImage(charm(k, cell), c * cell, r * cell, cell, cell); x.globalAlpha = 1; }
   for (const [r, c, q] of all) {
